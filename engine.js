@@ -16,66 +16,83 @@ function makeSvgParcelThumb(bg, accent, shapeLabel, title) {
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
 
-const DEFAULT_DEMO_PARCELS = [
-  {
-    id: "p_demo_1",
-    nickname: "玄关蓝色大袋 · 白色羽绒服",
-    courier: "顺丰速运",
-    pickupCode: "SF-8492",
-    afterSaleNo: "TB-20261206-8831",
-    slot: "今天 14:00-16:00",
-    courierPhone: "138****6621",
-    location: "门口鞋柜左侧",
-    note: "双层密封袋，已放回吊牌和赠品围巾",
-    photo: makeSvgParcelThumb("#1D4ED8", "#3B82F6", "蓝色大袋", "白色羽绒服"),
-    handed: false,
-    handedAt: ""
-  },
-  {
-    id: "p_demo_2",
-    nickname: "棕色方形鞋盒 · 复古跑鞋42码",
-    courier: "菜鸟裹裹",
-    pickupCode: "3917",
-    afterSaleNo: "TB-20261206-5504",
-    slot: "今天 15:00-17:00",
-    courierPhone: "159****3318",
-    location: "门垫正中央",
-    note: "原装鞋盒外套了黄色胶带，菜鸟免运费退货",
-    photo: makeSvgParcelThumb("#B45309", "#F59E0B", "棕色鞋盒", "复古跑鞋"),
-    handed: false,
-    handedAt: ""
-  },
-  {
-    id: "p_demo_3",
-    nickname: "白色气泡软袋 · 针织连衣裙",
-    courier: "菜鸟裹裹",
-    pickupCode: "6045",
-    afterSaleNo: "PDD-20261206-1192",
-    slot: "今天 15:00-17:00",
-    courierPhone: "159****3318",
-    location: "鞋柜上层",
-    note: "跟跑鞋同一个菜鸟师傅取，别漏拿这件软袋！",
-    photo: makeSvgParcelThumb("#BE185D", "#F472B6", "白色软袋", "针织连衣裙"),
-    handed: false,
-    handedAt: ""
-  },
-  {
-    id: "p_demo_4",
-    nickname: "小号白色纸箱 · 蓝牙降噪耳机",
-    courier: "京东快递",
-    pickupCode: "JD-2278",
-    afterSaleNo: "JD-20261205-9072",
-    slot: "今天 11:00-13:00",
-    courierPhone: "186****9045",
-    location: "门外收纳箱",
-    note: "已核验机身 SN 码并交京东小哥当面封箱",
-    photo: makeSvgParcelThumb("#DC2626", "#F87171", "小号纸箱", "降噪耳机"),
-    handed: true,
-    handedAt: "12:18 已揽收"
-  }
-];
+function getCompactDate(daysAgo = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+}
 
-const SAMPLE_SMS_BATCH = `【顺丰速运】您预约的退货上门取件已分配收派员王师傅(13812346621)，今天16:00-18:00上门，取件码：7721，售后单号：TB202612069912（加厚羊毛大衣）。
+function getRecentClock(minsAgo = 45) {
+  const d = new Date(Date.now() - minsAgo * 60000);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function buildDemoParcels() {
+  const today = getCompactDate(0);
+  const yest = getCompactDate(1);
+  return [
+    {
+      id: "p_demo_1",
+      nickname: "玄关蓝色大袋 · 白色羽绒服",
+      courier: "顺丰速运",
+      pickupCode: "SF-8492",
+      afterSaleNo: `TB-${today}-8831`,
+      slot: "今天 14:00-16:00",
+      courierPhone: "13800006621",
+      location: "门口鞋柜左侧",
+      note: "双层密封袋，已放回吊牌和赠品围巾",
+      photo: makeSvgParcelThumb("#1D4ED8", "#3B82F6", "蓝色大袋", "白色羽绒服"),
+      handed: false,
+      handedAt: ""
+    },
+    {
+      id: "p_demo_2",
+      nickname: "棕色方形鞋盒 · 复古跑鞋42码",
+      courier: "菜鸟裹裹",
+      pickupCode: "3917",
+      afterSaleNo: `TB-${today}-5504`,
+      slot: "今天 15:00-17:00",
+      courierPhone: "15900003318",
+      location: "门垫正中央",
+      note: "原装鞋盒外套了黄色胶带，菜鸟免运费退货",
+      photo: makeSvgParcelThumb("#B45309", "#F59E0B", "棕色鞋盒", "复古跑鞋"),
+      handed: false,
+      handedAt: ""
+    },
+    {
+      id: "p_demo_3",
+      nickname: "白色气泡软袋 · 针织连衣裙",
+      courier: "菜鸟裹裹",
+      pickupCode: "6045",
+      afterSaleNo: `PDD-${today}-1192`,
+      slot: "今天 15:00-17:00",
+      courierPhone: "15900003318",
+      location: "鞋柜上层",
+      note: "跟跑鞋同一个菜鸟师傅取，别漏拿这件软袋！",
+      photo: makeSvgParcelThumb("#BE185D", "#F472B6", "白色软袋", "针织连衣裙"),
+      handed: false,
+      handedAt: ""
+    },
+    {
+      id: "p_demo_4",
+      nickname: "小号白色纸箱 · 蓝牙降噪耳机",
+      courier: "京东快递",
+      pickupCode: "JD-2278",
+      afterSaleNo: `JD-${yest}-9072`,
+      slot: "今天上午",
+      courierPhone: "18600009045",
+      location: "门外收纳箱",
+      note: "已核验机身 SN 码并交京东小哥当面封箱",
+      photo: makeSvgParcelThumb("#DC2626", "#F87171", "小号纸箱", "降噪耳机"),
+      handed: true,
+      handedAt: `${getRecentClock(45)} 已揽收`
+    }
+  ];
+}
+
+const DEFAULT_DEMO_PARCELS = buildDemoParcels();
+
+const SAMPLE_SMS_BATCH = `【顺丰速运】您预约的退货上门取件已分配收派员王师傅(13812346621)，今天16:00-18:00上门，取件码：7721，售后单号：TB${getCompactDate(0)}9912（加厚羊毛大衣）。
 【京东快递】您的京东售后退货取件码为 4058，快递员李师傅 18699881122 将于今天17:00-19:00上门揽收，商品：车载无线充。
 【菜鸟裹裹】退货包裹已接单！取件码 9314，预约时段 18:00-20:00，请联系赵师傅 15022334455，商品：桌面加湿器小纸箱。`;
 

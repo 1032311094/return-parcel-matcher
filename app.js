@@ -27,6 +27,7 @@
     panels: document.querySelectorAll(".tab-panel"),
     courierPills: document.getElementById("courierPills"),
     parcelGrid: document.getElementById("parcelGrid"),
+    exportLogBtn: document.getElementById("exportLogBtn"),
     toggleHideHanded: document.getElementById("toggleHideHanded"),
     resetDemoBtn: document.getElementById("resetDemoBtn"),
     photoPicker: document.getElementById("photoPicker"),
@@ -149,7 +150,7 @@
               <span style="font-size:11.5px;color:var(--text-3);">${esc(p.handed ? p.handedAt : p.slot)}</span>
             </div>
             <div class="parcel-nick">${esc(p.nickname)}</div>
-            <div class="parcel-meta">售后单：${esc(p.afterSaleNo || "—")}${p.courierPhone ? ` · 师傅 ${esc(p.courierPhone)}` : ""}</div>
+            <div class="parcel-meta">售后单：${esc(p.afterSaleNo || "—")}${p.courierPhone ? ` · <a href="tel:${esc(p.courierPhone.replace(/[^0-9+]/g, ""))}" style="color:var(--blue);text-decoration:none;font-weight:600;">📞 ${esc(p.courierPhone)}</a>` : ""}</div>
             <div class="code-strip">
               <div>
                 <span class="code-label">${p.handed ? "已核验揽收码" : "给快递员报这个取件码"}</span>
@@ -161,12 +162,38 @@
         </div>
         <div class="parcel-footer">
           <span style="font-size:12px;color:var(--text-2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(p.note)}">📝 ${esc(p.note || "核对好外观再交接")}</span>
+          <label class="btn btn-ghost btn-sm" style="cursor:pointer;" title="为本包裹拍照或替换实物照">
+            📷 拍照
+            <input type="file" accept="image/*" capture="environment" class="card-photo-input" hidden />
+          </label>
           <button class="btn ${p.handed ? "btn-undo" : "btn-handover"} toggle-hand-btn" style="flex:0 0 auto;">
             ${p.handed ? "↩ 恢复待取" : "✅ 已交快递员 · 划掉"}
           </button>
           <button class="btn btn-ghost btn-sm del-btn" title="删除该包裹">删</button>
         </div>
       `;
+
+      card.querySelector(".card-photo-input").addEventListener("change", (ev) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const cv = document.createElement("canvas");
+            const sc = Math.min(1, 360 / Math.max(img.width, img.height));
+            cv.width = Math.round(img.width * sc);
+            cv.height = Math.round(img.height * sc);
+            cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+            p.photo = cv.toDataURL("image/jpeg", 0.78);
+            persistParcels();
+            renderBoard();
+            showToast(`已更新「${p.nickname}」实物照片！`);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
 
       card.querySelector(".copy-code-btn").addEventListener("click", () => {
         navigator.clipboard?.writeText(p.pickupCode).catch(() => {});
@@ -195,6 +222,26 @@
       });
 
       el.parcelGrid.appendChild(card);
+    });
+  }
+
+  if (el.exportLogBtn) {
+    el.exportLogBtn.addEventListener("click", () => {
+      const nowStr = new Date().toLocaleString("zh-CN");
+      const lines = [
+        `# 退货不懵 · 上门取件交接记录单`,
+        `> 导出时间：${nowStr}`,
+        ``,
+        ...parcels.map((p, i) => `${i + 1}. [${p.handed ? "x" : " "}] **${p.nickname}** ｜ ${p.courier} ｜ 取件码：\`${p.pickupCode}\` ｜ 售后单：${p.afterSaleNo} ｜ 位置：${p.location} ｜ 状态：${p.handed ? p.handedAt : `待取（${p.slot}）`}`)
+      ];
+      const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `退货交接记录_${new Date().toISOString().slice(0, 10)}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("已导出上门取件交接记录单 (.md)！");
     });
   }
 
@@ -309,7 +356,7 @@
           slot: it.slot,
           courierPhone: it.courierPhone,
           location: "门口待放置",
-          note: "短信一键解析导入，建议补拍包裹实物照",
+          note: "短信导入完成，可点击卡片「📷 拍照」补拍实物照",
           photo: makeSvgParcelThumb("#0284C7", "#38BDF8", it.courier.slice(0, 4), it.nickname.slice(0, 6)),
           handed: false,
           handedAt: ""
