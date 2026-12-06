@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>退货不懵 · 上门取件包裹与取件码智能配对助手</title>
+  <meta name="description" content="响应支付宝阿宝许愿池：给门口多件退货包裹拍照起简称，自动解析多条快递短信配对取件码与售后单，按快递公司秒筛，交走一件划掉一件绝不拿错！" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+            <line x1="12" y1="22.08" x2="12" y2="12"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">退货不懵 <span class="brand-tag">阿宝许愿池响应作品</span></div>
+          <div class="brand-sub">包裹拍照简称 · 取件码配对 · 交走一件划掉一件</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="openLlmBtn" class="ai-pill" title="支持切换真实通义千问 Qwen / DeepSeek 大模型或零配置本地引擎">
+          🤖 <span id="llmStatusText">本地极速引擎</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-row">
+        <div>
+          <div class="hero-kicker">📦 响应热门愿望：几件退货同时上门取，帮我把包裹和取件码配对</div>
+          <h1>门口堆满退货？一眼对准照片与取件码，绝不给错快递员</h1>
+          <p>给包裹拍照起简称、批量粘贴取件短信自动配对售后单与取件码；快递员敲门时按公司秒筛，交走一件划掉一件，剩下哪件还在等清清楚楚。</p>
+        </div>
+        <div class="status-chips">
+          <div class="stat-chip warn">
+            <small>门口还在等取</small>
+            <strong id="pendingCount">0 件</strong>
+          </div>
+          <div class="stat-chip done">
+            <small>已交快递员</small>
+            <strong id="handedCount">0 件</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="board" role="tab">📦 门口交接看板</button>
+      <button class="nav-tab" data-tab="add" role="tab">➕ 拍照建卡 & 短信解析</button>
+      <button class="nav-tab" data-tab="chat" role="tab">🤖 AI 取件核对助手</button>
+    </nav>
+
+    <!-- TAB 1: 门口交接看板 -->
+    <section id="tab-board" class="tab-panel active">
+      <div class="filter-bar">
+        <div id="courierPills" class="courier-pills"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="toggleHideHanded" class="btn btn-ghost btn-sm">👁️ 显示全部</button>
+          <button id="resetDemoBtn" class="btn btn-ghost btn-sm">🔄 恢复演示数据</button>
+        </div>
+      </div>
+
+      <div id="parcelGrid" class="parcel-grid"></div>
+    </section>
+
+    <!-- TAB 2: 拍照建卡 + 短信批量解析 -->
+    <section id="tab-add" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">📸 给新退货包裹拍照建卡</div>
+          <div id="photoPicker" class="photo-picker" role="button" tabindex="0">
+            <div style="font-size:14px;font-weight:700;color:var(--accent-dark);">📷 点击拍照 / 上传包裹照片</div>
+            <div style="font-size:12px;color:var(--text-2);margin-top:2px;">本地自动压缩保存，交接时一眼认出实物</div>
+            <img id="photoPreview" style="display:none;" alt="包裹照片预览" />
+            <input id="photoInput" type="file" accept="image/*" capture="environment" hidden />
+          </div>
+
+          <form id="addParcelForm">
+            <div class="field">
+              <label>包裹简称（一眼认出的外观+商品）*</label>
+              <input id="fNick" required placeholder="例：黑色大塑料袋 · 冬季毛衣" />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>快递公司 *</label>
+                <select id="fCourier">
+                  <option>菜鸟裹裹</option>
+                  <option>顺丰速运</option>
+                  <option>京东快递</option>
+                  <option>中通快递</option>
+                  <option>圆通速递</option>
+                  <option>韵达快递</option>
+                  <option>邮政EMS</option>
+                  <option>其他快递</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>取件码 *</label>
+                <input id="fCode" required placeholder="例：8842 或 SF-9104" />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>门口摆放位置</label>
+                <input id="fLoc" placeholder="例：鞋柜左侧 / 门垫上" />
+              </div>
+              <div class="field">
+                <label>预约上门时段</label>
+                <input id="fSlot" placeholder="例：今天 15:00-17:00" />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label>售后单号 / 订单号</label>
+                <input id="fOrder" placeholder="选填，方便核对退款" />
+              </div>
+              <div class="field">
+                <label>快递员电话</label>
+                <input id="fPhone" placeholder="选填，催单直拨" />
+              </div>
+            </div>
+            <div class="field">
+              <label>核对备注（防漏件/吊牌提示）</label>
+              <input id="fNote" placeholder="例：内含赠品袜子，封口贴了绿胶带" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">✅ 保存到门口交接看板</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>⚡ 快递短信 / 聊天记录一键批量解析</span>
+            <button id="fillSampleSmsBtn" class="btn btn-ghost btn-sm">填入示例短信</button>
+          </div>
+          <p style="font-size:12.5px;color:var(--text-2);margin-bottom:10px;">
+            把菜鸟、顺丰、京东或淘宝聊天的多条取件通知直接粘进来，自动拆出快递公司、取件码、上门时段与商品并批量加入看板！
+          </p>
+          <div class="field">
+            <textarea id="smsInput" rows="7" placeholder="直接粘贴一条或多条取件短信/微信聊天记录..."></textarea>
+          </div>
+          <button id="parseSmsBtn" class="btn btn-blue" style="width:100%;margin-bottom:12px;">🔍 智能解析取件码</button>
+          <div id="parsedResults"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AI 对话核对助手（真实大模型双引擎） -->
+    <section id="tab-chat" class="tab-panel">
+      <div class="chat-box">
+        <div class="chat-msgs" id="chatMsgs"></div>
+        <div class="quick-row">
+          <button class="qchip" data-q="菜鸟快递员到了，该拿哪几件？取件码是多少？">🚪 菜鸟师傅到了该拿哪件？</button>
+          <button class="qchip" data-q="顺丰快递员到了，帮我核对一下要交哪件">📦 顺丰师傅到了怎么对？</button>
+          <button class="qchip" data-q="不小心把两件退货给错快递员了怎么办？">🚨 给错快递员怎么挽救？</button>
+          <button class="qchip" data-q="快递员超时还没来，帮我写一段礼貌催单话术">📞 写一段快递催单话术</button>
+          <button class="qchip" data-q="门口目前还剩几件退货没取走？">📋 查当前还剩几件</button>
+        </div>
+        <form id="chatForm" class="chat-bar">
+          <input id="chatInput" placeholder="直接问：顺丰到了拿哪件 / 帮我写催单话术 / 防扯皮注意什么..." autocomplete="off" />
+          <button type="submit" class="btn btn-primary">发送</button>
+        </form>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      退货不懵 · 支付宝「智能体涌现奖」生活好帮手作品 · 所有包裹照片与取件码仅保存在本地浏览器，离线秒开、零隐私泄露。
+    </p>
+  </main>
+
+  <!-- 真实大模型双引擎配置弹窗 -->
+  <div id="llmModal" class="modal-mask" role="dialog" aria-modal="true" aria-labelledby="llmModalTitle">
+    <div class="modal-card">
+      <div class="card-title" id="llmModalTitle">
+        <span>🤖 真实大模型双引擎配置（可选）</span>
+        <button id="closeLlmBtn" class="btn btn-ghost btn-sm">关闭</button>
+      </div>
+      <p style="font-size:12.5px;color:var(--text-2);margin-bottom:12px;">
+        默认使用零配置「本地极速引擎」，永不掉线；如需全自由度多轮对话，可一键开启真实大模型（支持阿里云百炼通义千问 Qwen / DeepSeek / 任意 OpenAI 兼容接口，Key 仅存本地浏览器）。
+      </p>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input id="llmEnabled" type="checkbox" style="width:18px;height:18px;" />
+          <span>启用真实大模型深度对话（失败自动回退本地引擎）</span>
+        </label>
+      </div>
+      <div class="field">
+        <label>API Base URL（OpenAI 兼容）</label>
+        <input id="llmBaseUrl" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>模型名称</label>
+          <input id="llmModel" placeholder="qwen-plus / deepseek-chat" />
+        </div>
+        <div class="field">
+          <label>API Key（仅存本机）</label>
+          <input id="llmKey" type="password" placeholder="sk-..." />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button id="saveLlmBtn" class="btn btn-primary" style="flex:1;">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
